@@ -30,18 +30,33 @@ namespace AiFlashcard.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
-                        .HasColumnType("text");
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Collections");
                 });
@@ -64,14 +79,26 @@ namespace AiFlashcard.Api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<double>("Difficulty")
+                        .HasColumnType("double precision");
+
                     b.Property<double>("EaseFactor")
                         .HasColumnType("double precision");
+
+                    b.Property<string>("Explanation")
+                        .HasColumnType("text");
 
                     b.Property<string>("Hint")
                         .HasColumnType("text");
 
                     b.Property<int>("Interval")
                         .HasColumnType("integer");
+
+                    b.Property<int>("Lapses")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastReviewedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("NextReview")
                         .HasColumnType("timestamp with time zone");
@@ -83,13 +110,112 @@ namespace AiFlashcard.Api.Migrations
                     b.Property<int>("Repetitions")
                         .HasColumnType("integer");
 
-                    b.HasKey("Id");
+                    b.Property<double>("Stability")
+                        .HasColumnType("double precision");
 
-                    b.HasIndex("CollectionId");
+                    b.Property<string>("Tags")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
 
                     b.HasIndex("NextReview");
 
+                    b.HasIndex("CollectionId", "NextReview");
+
                     b.ToTable("Flashcards");
+                });
+
+            modelBuilder.Entity("AiFlashcard.Api.Models.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("AiFlashcard.Api.Models.ReviewLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Algorithm")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int?>("DurationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("EaseFactorAfter")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("FlashcardId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IntervalAfter")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IntervalBefore")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("StabilityAfter")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FlashcardId");
+
+                    b.HasIndex("UserId", "ReviewedAt");
+
+                    b.ToTable("ReviewLogs");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -299,6 +425,17 @@ namespace AiFlashcard.Api.Migrations
                     b.Navigation("Collection");
                 });
 
+            modelBuilder.Entity("AiFlashcard.Api.Models.ReviewLog", b =>
+                {
+                    b.HasOne("AiFlashcard.Api.Models.Flashcard", "Flashcard")
+                        .WithMany("ReviewLogs")
+                        .HasForeignKey("FlashcardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Flashcard");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -353,6 +490,11 @@ namespace AiFlashcard.Api.Migrations
             modelBuilder.Entity("AiFlashcard.Api.Models.Collection", b =>
                 {
                     b.Navigation("Flashcards");
+                });
+
+            modelBuilder.Entity("AiFlashcard.Api.Models.Flashcard", b =>
+                {
+                    b.Navigation("ReviewLogs");
                 });
 #pragma warning restore 612, 618
         }

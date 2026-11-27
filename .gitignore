@@ -480,3 +480,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Frontend Web App
+node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo
