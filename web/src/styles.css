@@ -207,7 +207,7 @@ fieldset legend {
   font-size: 0.825rem;
 }
 
-input:not([type='radio']):not([type='checkbox']):not([type='color']),
+input:where(:not([type='radio'], [type='checkbox'], [type='color'])),
 textarea,
 select {
   font: inherit;

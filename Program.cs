@@ -12,11 +12,19 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=aiflashcard.dev.db";
+var useSqlite = connectionString.Contains("Data Source=", StringComparison.OrdinalIgnoreCase)
+                || connectionString.EndsWith(".db", StringComparison.OrdinalIgnoreCase);
+
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddDbContext<AppDbContext>(options =>
-        options.UseNpgsql(connectionString));
+    {
+        if (useSqlite)
+            options.UseSqlite(connectionString);
+        else
+            options.UseNpgsql(connectionString);
+    });
 }
 
 builder.Services.AddProblemDetails();
@@ -120,7 +128,11 @@ if (app.Configuration.GetValue("Database:AutoMigrate", false) && !app.Environmen
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (db.Database.IsRelational())
+    if (useSqlite)
+    {
+        await db.Database.EnsureCreatedAsync();
+    }
+    else if (db.Database.IsRelational())
     {
         await db.Database.MigrateAsync();
     }
